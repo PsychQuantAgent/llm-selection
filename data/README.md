@@ -3,7 +3,7 @@
 ## model_cards.csv
 
 One row per model id: what the vendor documents about it, with the page it came from and the date it was read.
-The first slice covers the current lineup of OpenAI (GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna) and Anthropic (Claude Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5). Gemini and local models are not in yet.
+The first slice covers the current lineup of OpenAI (GPT-6.2 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna) and Anthropic (Claude Fable 5.2, Opus 5.6, Opus 5.5, Sonnet 5.6, Sonnet 5.5, Haiku 5.5). Gemini and local models are not in yet.
 
 ### Rules
 
