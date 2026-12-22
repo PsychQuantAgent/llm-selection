@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "llm-selection",
+  "description": "Which model to use, and how hard it should think: one list of models across vendors, with the page and date behind every row, and one plugin per vendor that says how to choose.",
+  "owner": {
+    "name": "Che Cheng",
+    "email": "che@psychquant.com"
+  },
+  "plugins": [
+    {
+      "name": "model-effort-claude",
+      "version": "0.2.0",
+      "description": "Choose the Claude model and effort level for each situation: session, subagents, Workflow agents, skill frontmatter, API scripts. Reads the shared model list first, keeps Claude Code and API defaults apart, and tags every recommendation with its source",
+      "author": {
+        "name": "Che Cheng"
+      },
+      "source": "./plugins/model-effort-claude",
+      "category": "development"
+    }
+  ]
+}

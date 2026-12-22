@@ -1,5 +1,5 @@
 ---
-name: model-effort
+name: model-effort-claude
 description: |
   Choose the Claude model and effort level for a piece of work. Use whenever a model or effort
   level is being chosen or questioned: the session's /model and /effort, the model and effort of
@@ -11,9 +11,20 @@ description: |
   pin the model.
 ---
 
-# Model and effort
+# Claude model and effort
 
-The facts in this file were checked on **2026-11-10** against Claude Code **2.1.322**, the Claude Code and Claude API documentation, and Anthropic's blog post of 2026-11-09 (sources at the end). Model names, defaults and prices change. Re-check the sources before you copy a number into another file, when your version differs, or when this date is more than a month old.
+Two dates apply. The model list, the aliases, the defaults and the order in which Claude Code picks an effort level were checked on **2026-12-22** against Claude Code **2.1.354** and the documentation. The benchmark comparisons and the starting points come from Anthropic's blog post of 2026-11-09, which was written about Opus 5.5 and Sonnet 5.5; nobody has repeated them for the 5.6 models.
+
+## Read the model list first
+
+Do this before you name a model, and before you reuse a model id that a script, a settings file or this skill contains.
+
+1. Read `${CLAUDE_PLUGIN_ROOT}/data/model_cards.csv`. It has one row per model with prices, effort levels, the API's default level, context size, retirement date, the source pages and `checked_on`. Its rules are in the repository's `data/README.md`. If the file is missing, read [the copy on GitHub](https://github.com/PsychQuantAgent/llm-selection/blob/main/data/model_cards.csv).
+2. Check whether a newer model exists when the newest `checked_on` of the vendor is more than **7 days** old. [judgment] With an API key, `GET /v1/models` lists the models with their release dates; without one, read the [models overview](https://platform.claude.com/docs/en/about-claude/models/overview.md).
+3. If a newer model exists, say so before you go on, and read its "What's new" page. A script that names an older model keeps running without a warning, so nothing else will tell you.
+4. If neither the list nor the page can be read, say that the model names you give are from memory or from this file.
+
+This skill keeps no second copy of prices and limits. Where it names a model, the list decides whether that model is still the current one.
 
 Every recommendation carries its basis:
 
@@ -21,7 +32,7 @@ Every recommendation carries its basis:
 |-----|-------|
 | [docs] | Claude Code or Claude API documentation |
 | [blog] | Anthropic's post "Which Claude model should you build with?"; its numbers are Anthropic's own benchmarks |
-| [measured] | A measurement in this repository, with its sample size |
+| [measured] | A measurement of our own, with its sample size |
 | [judgment] | A trade-off with no direct evidence. The user's own preference wins |
 
 Where two sources disagree, this file lists both. It does not merge them.
@@ -43,7 +54,7 @@ Before recommending anything, read what applies now:
 
    A higher effort level will not give a model knowledge or skill it lacks; that needs a bigger model. [blog]
 
-   Tighten the prompt before raising effort. [measured, n=1] In this repository's verification of #4, a devil's-advocate reviewer on Sonnet returned zero findings in 36 seconds. The next round kept Sonnet and rewrote the brief as a numbered list of required checks, and the reviewer did the checks. It is one uncontrolled comparison, so treat it as a step to try, not as proof that the model does not matter.
+   Tighten the prompt before raising effort. [measured, n=1] In a verification round of the claude-code-logos repository (its issue 4), a devil's-advocate reviewer on Sonnet returned zero findings in 36 seconds. The next round kept Sonnet and rewrote the brief as a numbered list of required checks, and the reviewer did the checks. It is one uncontrolled comparison, so treat it as a step to try, not as proof that the model does not matter.
 2. **Past `high`, compare the next model up at a lower level.** [blog] Past `high`, one more effort level can cost as much as a bigger model. Two examples from Anthropic's runs:
    - On FrontierCode 2.0, Fable 5.2 at `high` scored about level with Opus 5.5 at `max` (45.3% vs 45.5%) for roughly half the cost per task.
    - On SWE-bench Pro, compared with Opus 5.5 at `high`, Opus 5.5 at `medium` scored about 2.5 points lower for about 70% of the cost, at `low` about 8 points lower for about a third, and at `xhigh` about 1.4 points higher for 2.5 times the cost.
@@ -53,32 +64,34 @@ Before recommending anything, read what applies now:
 
 ## Defaults differ between Claude Code and the API
 
-| Model (API ID) | Claude Code default | API default | Input / output per MTok | Cache read per MTok | Fast mode |
-|---|---|---|---|---|---|
-| Fable 5.2 (`claude-fable-5-2`) | `medium` | **`high`** | $8 / $40 | $0.20 | Yes, $16 / $80 |
-| Opus 5.5 (`claude-opus-5-5`) | `medium` | `medium` | $4 / $20 | $0.20 | Yes, $8 / $40 |
-| Sonnet 5.5 (`claude-sonnet-5-5`) | `medium` | **`high`** | $2 / $10 | $0.10 | No |
-| Haiku 5.5 (`claude-haiku-5-5`) | `medium` | `medium` | $0.10 / $0.50 up to 100K-token prompts; $0.50 / $2.50 over | $0.01; $0.05 over 100K | No |
+In Claude Code every current model defaults to `medium`: Fable 5.2, Opus 5.5 and later, Sonnet 5.5 and later, and Haiku 5.5. [docs] The API default is in the list (`default_effort`). They differ for these:
+
+| Model | Claude Code default | API default |
+|---|---|---|
+| Fable 5.2 | `medium` | **`high`** |
+| Sonnet 5.5 | `medium` | **`high`** |
+
+Sonnet 5.6 defaults to `medium` in both. A script moved from Sonnet 5.5 to Sonnet 5.6 without an explicit `effort` therefore drops from `high` to `medium`. [docs]
 
 Notes [docs, blog]:
 
-- All four models offer `low`, `medium`, `high`, `xhigh` and `max`, a 1M-token context window and 128K output tokens.
-- Each model's levels are calibrated separately: the same name is not the same amount of reasoning on another model. Do not carry a level over when you switch models.
+- Each model's levels are calibrated separately: the same name is not the same amount of thinking on another model, and that includes Opus 5.5 against Opus 5.6. Do not carry a level over when you switch models; test it again.
 - The Batch API is half price.
-- Fable 5.2 and Opus 5.5 have the same cache-read price. On a long, cache-heavy run, the gap between them comes down to uncached input and output, where Fable 5.2 costs twice as much.
-- Haiku 5.5 is the only model whose price depends on prompt length. When every call needs a long prompt, compare it with Sonnet 5.5 on cost per finished task.
-- Fast mode is up to 2.5 times faster at the same quality. On a Claude subscription it is paid from usage credits.
+- Fable 5.2 and the current Opus have the same cache-read price. On a long, cache-heavy run, the gap between them comes down to uncached input and output, where Fable 5.2 costs twice as much.
+- Haiku 5.5 is the only current model whose price depends on prompt length. When every call needs a long prompt, compare it with the current Sonnet on cost per finished task.
+- Fast mode is faster at a higher price and the same quality. On the Anthropic API it is supported on Fable 5.2, Opus 5.5 and Opus 5, and is **not generally available for Opus 5.6**: with fast mode on, a new session can start on Opus 5.5 instead. On a Claude subscription it is paid from usage credits.
+- Opus 5.6 requires 30-day data retention unless the organization is eligible for zero data retention. Opus 5.5 does not. Say so when the material is confidential.
 
-Aliases on the Anthropic API [docs]:
+Aliases on the Anthropic API, from Claude Code 2.1.354 [docs]:
 
 | Alias | Resolves to |
 |-------|-------------|
-| `opus`, `best` | Opus 5.5 |
-| `sonnet` | Sonnet 5.5 |
+| `opus`, `best` | Opus 5.6 |
+| `sonnet` | Sonnet 5.6 |
 | `haiku` | Haiku 5.5 |
 | `fable` | Fable 5.2 (Fable 5 in Claude apps gateway sessions) |
 
-On Amazon Bedrock, Google Cloud's Agent Platform, Microsoft Foundry and Claude Platform on AWS, `sonnet` and `haiku` resolve to older versions. Check the model-config page for your provider.
+An older Claude Code resolves `opus` and `sonnet` to the 5.5 models. Enterprise plans default to Opus 5.5 until the organization allows Opus 5.6. On other platforms `haiku` resolves to an older version. Check the model-config page for your provider.
 
 `opusplan` plans with Opus in plan mode and then carries out the plan with Sonnet, which puts code edits on Sonnet. [blog] That is the reverse of keeping edits and judgment on the main model. Measure it on your own tasks before you make it your default.
 
@@ -106,9 +119,9 @@ Places where this goes wrong without a warning [docs]:
 ### 1. The main session
 
 - **How to set it**: `/model`, `/effort`, or `--model` and `--effort` at launch. Claude cannot change the session's model itself; it can only suggest a change.
-- **Where to start** [blog]: start most work on Opus 5.5 at `medium`, the default model in Claude Code, at half Fable 5.2's per-token price. From there:
-  - **Move down to Sonnet 5.5** for well-scoped everyday work, such as a bug fix or a feature built against a spec. A clear spec alone is not enough: a migration or a performance optimization can have a clear spec and still need Opus 5.5, or Fable 5.2 for a major one.
-  - **Move up to Fable 5.2** for the hardest technical projects: major refactors and migrations, architecture planning, leading many subagents, deep research, and scientific or quantitative analysis. Also move up when Opus 5.5 at `high` still falls short, and for long unattended runs.
+- **Where to start** [blog]: start most work on the current Opus at `medium`, the default model in Claude Code, at half Fable 5.2's per-token price. From there:
+  - **Move down to the current Sonnet** for well-scoped everyday work, such as a bug fix or a feature built against a spec. A clear spec alone is not enough: a migration or a performance optimization can have a clear spec and still need Opus, or Fable 5.2 for a major one.
+  - **Move up to Fable 5.2** for the hardest technical projects: major refactors and migrations, architecture planning, leading many subagents, deep research, and scientific or quantitative analysis. Also move up when Opus at `high` still falls short, and for long unattended runs.
 - **Fable 5.2's starting level, two sources**: the blog's table says "`medium`, then `high`" in Claude Code. The API effort guide says "Start with `high`".
 - **What each level fits** [docs]:
   - `low`: quick exchanges where you review each result, such as brainstorming, a first sketch, or a rename.
@@ -116,7 +129,7 @@ Places where this goes wrong without a warning [docs]:
   - `high`: work where verification matters or edge cases are likely, such as fixing a bug in an existing codebase.
   - `xhigh`: deeper reasoning at higher token spend.
   - `max`: hard problems Claude works through without you, such as finding security vulnerabilities. It may show diminishing returns and overthink, so test it before adopting it broadly.
-- **Effort costs latency** [blog]: for replies a person waits on, start Sonnet 5.5 at `low` or `medium`.
+- **Effort costs latency** [blog]: for replies a person waits on, start Sonnet at `low` or `medium`.
 - **Keep the main context lean** [blog]: the bigger the main model, the more a lean main context matters. Keep the expensive model's context for the decisions, and let cheaper subagents do the verbose reading.
 - **The user's settings** [judgment]: follow the levels the user saved and do not change their settings unasked. If their default model differs from the blog's general advice, that is their choice; mention it once when cost comes up, not on every turn.
 
@@ -183,13 +196,13 @@ Read the logs you're given. For each failure, report the file, the test name and
 - **Request shapes that fail on the current models**: test each before moving a request to another model.
   - `budget_tokens` is rejected with a 400 on Fable 5.2, Opus 5.5 and Sonnet 5.5. [claude-api skill]
   - From Haiku 4.5 to Haiku 5.5: replace `budget_tokens` with an effort level; drop non-default `temperature`, `top_p` and `top_k`, which return a 400; end `messages` with a user turn. [blog]
-  - Opus 5.5 and Fable 5.2 always think, and a request that turns thinking off returns an error. Sonnet 5.5's `between_tools` limits thinking to the gaps between tool calls. Haiku 5.5 can turn thinking off at `high` or below. On every model, read content blocks by `type`, because a response can begin with a thinking block. [blog, docs]
-  - A `tool_choice` of `any` or `tool` returns a 400 on Sonnet 5.5, Opus 5.5 and Fable 5.2. Send `auto`, mark the tool `strict: true`, and say in the prompt when to use it. [blog]
-  - Fable 5.2 rejects a request with a 400 when anything before one of its thinking blocks has changed, including the system prompt, the tools or an earlier message, unless you opt in to dropping the affected thinking. Keep history append-only. [blog]
+  - Opus 5.5 and later and Fable 5.2 always think, and a request that turns thinking off returns an error. Sonnet 5.5's `between_tools` limits thinking to the gaps between tool calls; Sonnet 5.6 always thinks and rejects `between_tools` with a 400. Haiku 5.5 can turn thinking off at `high` or below. On every model, read content blocks by `type`, because a response can begin with a thinking block. [blog, docs]
+  - A `tool_choice` of `any` or `tool` returns a 400 on Sonnet 5.5, Opus 5.5, Opus 5.6 and Fable 5.2. Send `auto`, mark the tool `strict: true`, and say in the prompt when to use it. [blog]
+  - Fable 5.2, Opus 5.6 and Sonnet 5.6 reject a request with a 400 when anything before one of its thinking blocks has changed, including the system prompt, the tools or an earlier message, unless you opt in to dropping the affected thinking. Keep history append-only. Opus 5.5 accepted such edits, so this is the first thing to check when a script moves from 5.5 to 5.6. [blog, docs]
 - **Starting model and level** [blog, docs]:
   - Classification, routing, tagging and high-volume extraction: Haiku 5.5 at `medium`.
-  - Well-scoped coding and repeated agent tasks: Sonnet 5.5 at `medium`, `high` for harder ones. Sonnet 5.5's API default is `high`, so an omitted `effort` runs at `high`.
-  - Not sure yet: Opus 5.5 at `medium`.
+  - Well-scoped coding and repeated agent tasks: the current Sonnet at `medium`, `high` for harder ones. Set `effort` explicitly, because the default changed between Sonnet 5.5 and 5.6.
+  - Not sure yet: the current Opus at `medium`.
   - The hardest technical work: Fable 5.2. The API guide says start at `high`; use `xhigh` only for the hardest long-running work where you have measured a gain, and keep `max` for measuring the ceiling. Effort barely changes reply length; use the prompt to change length and tone.
   - At `high` and above, set a large `max_tokens`. It caps thinking and reply together.
 - **Spend** [claude-api skill]: every run that calls the model costs money. Before a batch, estimate items × (input + output tokens) × price, use the Batch API when results can wait, and get the user's approval for the estimate.
@@ -205,20 +218,21 @@ Read the logs you're given. For each failure, report the file, the test name and
 
 ### 6. Tools with their own model settings
 
-Plugins, CLIs and services that call models themselves (an ensemble reviewer, a Codex or other vendor CLI, a local model server) have their own model and effort settings. Read that tool's configuration and documentation. Do not apply this file's Claude effort names to another vendor's models.
+Plugins, CLIs and services that call models themselves (an ensemble reviewer, a Codex or other vendor CLI, a local model server) have their own model and effort settings. Read that tool's configuration and documentation. Do not apply this file's Claude effort names to another vendor's models. The model list also covers other vendors' models and their effort levels.
 
 ## Before answering
 
 Before recommending a model or starting work on one, check:
 
-1. Did you read what is set now (`/effort status`, `/tasks`, the settings keys above)?
-2. Which of the six situations is it? If none fits, say so and look it up; do not extend the list by similarity.
-3. Is each default you cite the Claude Code one or the API one? Where sources disagree, give both.
-4. Does every subagent and `agent()` you start name its model, and, where depth matters, its effort level by name?
-5. If you suggest switching models, did you count the cost of the switch (principle 5)?
-6. Which parts of your answer are [judgment]? Say so in the answer.
+1. Did you read the model list, and look for newer models if it was not recent?
+2. Did you read what is set now (`/effort status`, `/tasks`, the settings keys above)?
+3. Which of the six situations is it? If none fits, say so and look it up; do not extend the list by similarity.
+4. Is each default you cite the Claude Code one or the API one? Where sources disagree, give both.
+5. Does every subagent and `agent()` you start name its model, and, where depth matters, its effort level by name?
+6. If you suggest switching models, did you count the cost of the switch (principle 5)?
+7. Which parts of your answer are [judgment]? Say so in the answer.
 
-## Sources (read 2026-11-10)
+## Sources (read 2026-11-10; the first two groups again on 2026-12-22 for the parts dated above)
 
 - Claude Code documentation, under `https://code.claude.com/docs/en/`:
   - `model-config.md`: Adjust effort level, Model aliases, Extended thinking
