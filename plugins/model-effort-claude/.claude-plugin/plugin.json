@@ -1,0 +1,6 @@
+{
+  "name": "model-effort-claude",
+  "version": "0.2.0",
+  "description": "Choose the Claude model and effort level for each situation: session, subagents, Workflow agents, skill frontmatter, API scripts. Reads the shared model list first, keeps Claude Code and API defaults apart, and tags every recommendation with its source",
+  "author": { "name": "Che Cheng" }
+}
